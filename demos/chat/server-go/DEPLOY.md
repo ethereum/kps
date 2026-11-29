@@ -1,7 +1,7 @@
 # Deploying the KPS demo server
 
 A minimal recipe for putting `kps-demo-server` on a Linux box with
-systemd. Mirrors the layout used on `ef-multi`.
+systemd.
 
 ## Layout on the target box
 
@@ -28,7 +28,7 @@ ssh <host> 'mkdir -p /opt/kps-demo'
 rsync -av /tmp/kps-demo-server <host>:/opt/kps-demo/kps-demo-server
 ```
 
-Install the service unit on the host (replace `170.64.236.147` with
+Install the service unit on the host (replace `<public-ip>` with
 the public IP you want advertised in the printed address):
 
 ```sh
@@ -43,7 +43,7 @@ Wants=network-online.target
 Type=simple
 User=root
 WorkingDirectory=/opt/kps-demo
-ExecStart=/opt/kps-demo/kps-demo-server -ip 170.64.236.147
+ExecStart=/opt/kps-demo/kps-demo-server -ip <public-ip>
 Restart=on-failure
 RestartSec=3
 StandardOutput=journal

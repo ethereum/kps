@@ -10,8 +10,8 @@ const RPC_TIMEOUT_MS = 20_000
 // If you run a public demo server, hardcode its address here. The same server
 // is reachable over IPv4 and IPv6 (one dual-stack socket, same certhash);
 // DEMO_ADDR (IPv4) is the default offered to first-time visitors.
-const DEMO_ADDR = '170.64.236.147:60949:uEiCkUUDgDV1i0X-h7AS3yMiv_aVZV2C0vige93oBFa2l6Q'
-const DEMO_ADDR_V6 = '[2400:6180:10:200::cca4:4000]:60949:uEiCkUUDgDV1i0X-h7AS3yMiv_aVZV2C0vige93oBFa2l6Q'
+const DEMO_ADDR = '139.99.237.29:60949:uEiCkUUDgDV1i0X-h7AS3yMiv_aVZV2C0vige93oBFa2l6Q'
+const DEMO_ADDR_V6 = '[2402:1f00:8100:400::f96]:60949:uEiCkUUDgDV1i0X-h7AS3yMiv_aVZV2C0vige93oBFa2l6Q'
 const DEMO_ADDRS = [
   { addr: DEMO_ADDR, label: 'Demo server (IPv4)' },
   { addr: DEMO_ADDR_V6, label: 'Demo server (IPv6)' },
