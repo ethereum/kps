@@ -41,7 +41,9 @@ const CODE_TO_NUM: Record<KpsErrorCode, number> = {
   'too-large': 8,
   'queue-full': 9,
   'permission-denied': 10,
-  'internal-error': 11
+  'internal-error': 11,
+  'pq-handshake-failed': 12,
+  'pq-truncated': 13
 }
 
 const NUM_TO_CODE: Record<number, KpsErrorCode> = Object.fromEntries(

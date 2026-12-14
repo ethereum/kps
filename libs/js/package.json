@@ -5,8 +5,8 @@
   "type": "module",
   "workspaces": ["packages/*"],
   "scripts": {
-    "build": "npm run build -w @kpstreams/core && npm run build -w @kpstreams/webrtc-client && npm run build -w @kpstreams/quic-client && npm run build -w @kpstreams/server",
-    "test": "npm run build -w @kpstreams/core && node --test packages/core/test/*.test.mjs",
+    "build": "npm run build -w @kpstreams/core && npm run build -w @kpstreams/webrtc-client && npm run build -w @kpstreams/quic-client && npm run build -w @kpstreams/server && npm run build -w @kpstreams/pq",
+    "test": "npm run build -w @kpstreams/core && npm run build -w @kpstreams/webrtc-client && npm run build -w @kpstreams/pq && node --test packages/core/test/*.test.mjs packages/pq/test/*.test.mjs",
     "test:integration": "npm run build && node --test --test-force-exit --test-concurrency=1 --test-timeout=240000 test/integration/*.test.mjs",
     "clean": "rm -rf packages/*/dist"
   },
