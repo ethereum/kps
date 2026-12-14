@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/pem"
 	"errors"
@@ -31,11 +32,19 @@ const certLifetime = 200 * 365 * 24 * time.Hour
 // Use this when you want to manage the on-disk format yourself; pair
 // with (*Identity).PEM() for serialization and IdentityFromPEM for load.
 func GenerateIdentity() (*Identity, error) {
+	return GenerateIdentityWithCN("")
+}
+
+// GenerateIdentityWithCN is GenerateIdentity with the certificate's Subject and
+// Issuer set to exactly one RDN holding one CommonName, cn. An empty cn gives
+// the default empty Subject. The post-quantum layer (package pq) uses it to
+// commit to the server's X-Wing key in the certificate.
+func GenerateIdentityWithCN(cn string) (*Identity, error) {
 	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return nil, err
 	}
-	cert, err := buildCert(priv)
+	cert, err := buildCertWithCN(priv, cn)
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +160,10 @@ func parseKeyPEM(data []byte, path string) (*ecdsa.PrivateKey, error) {
 }
 
 func buildCert(priv *ecdsa.PrivateKey) (*webrtc.Certificate, error) {
+	return buildCertWithCN(priv, "")
+}
+
+func buildCertWithCN(priv *ecdsa.PrivateKey, cn string) (*webrtc.Certificate, error) {
 	notBefore := time.Now().Add(-1 * time.Hour)
 	notAfter := notBefore.Add(certLifetime)
 	// The certificate is observable in cleartext on the DTLS 1.2 wire, so it
@@ -166,6 +179,11 @@ func buildCert(priv *ecdsa.PrivateKey) (*webrtc.Certificate, error) {
 		NotAfter:     notAfter,
 		KeyUsage:     x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth},
+	}
+	if cn != "" {
+		// Self-signed, so x509.CreateCertificate copies this Subject into the
+		// Issuer too.
+		tmpl.Subject = pkix.Name{CommonName: cn}
 	}
 	return webrtc.NewCertificate(priv, tmpl)
 }
