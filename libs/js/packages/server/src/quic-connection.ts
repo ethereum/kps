@@ -14,7 +14,7 @@ import {
 } from '@kpstreams/core'
 import quicPkg from '@infisical/quic'
 import type { QUICConnection } from '@infisical/quic'
-import { QuicStream, errorOpenHalves } from './quic-stream.js'
+import { QuicStream, errorOpenHalves, refuseStream } from './quic-stream.js'
 
 // CommonJS module with non-analyzable named exports — destructure the default.
 const { events: quicEvents } = quicPkg as unknown as { events: { EventQUICConnectionStream: { name: string } } }
@@ -119,6 +119,9 @@ export class QuicConnection implements CoreConnection {
     )
     qc.addEventListener(quicEvents.EventQUICConnectionStream.name, (e: Event) => {
       const qs = (e as unknown as { detail: ConstructorParameters<typeof QuicStream>[0] }).detail
+      // KPS has no unidirectional streams (SPEC §6.1), so a peer-opened one is
+      // never surfaced from acceptStream: refuse it with STOP_SENDING instead.
+      if (qs.type === 'uni') { refuseStream(qs); return }
       this.#enqueue(new QuicStream(qs))
     })
     qc.closedP.finally(() => {

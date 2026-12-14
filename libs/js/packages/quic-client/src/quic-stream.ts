@@ -46,6 +46,15 @@ export function errorOpenHalves(qs: unknown): void {
   }
 }
 
+// Refuse a peer-opened stream we will not use: shut its read side, which sends
+// STOP_SENDING and discards anything already received. Uses the same native
+// readableCancel as QuicStream.cancelRead (internals; see the version pin).
+// The wire code is whatever @infisical/quic's reasonToCode gives (0 today).
+export function refuseStream(qs: unknown): void {
+  const s = qs as { readableCancel?: (reason?: unknown) => void }
+  try { s.readableCancel?.(streamError({ code: 'unsupported' })) } catch { /* already settled */ }
+}
+
 export class QuicStream implements CoreStream {
   readonly readable: ReadableStream<Uint8Array>
   readonly writable: WritableStream<Uint8Array>
