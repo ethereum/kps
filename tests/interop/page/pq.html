@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>kps pq preview test</title>
+  <!-- Bare specifiers → the dist trees and @noble packages global-setup.js serves. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "@kpstreams/core": "/kps/core/index.js",
+      "@kpstreams/core/webrtc": "/kps/core/webrtc.js",
+      "@kpstreams/webrtc-client": "/kps/webrtc-client/index.js",
+      "@kpstreams/pq": "/kps/pq/index.js",
+      "@noble/post-quantum/": "/noble/post-quantum/",
+      "@noble/hashes/": "/noble/hashes/",
+      "@noble/curves/": "/noble/curves/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <pre id="status">idle</pre>
+  <script type="module">
+    import { dial } from '@kpstreams/pq'
+
+    const statusEl = document.getElementById('status')
+    const setStatus = s => { statusEl.textContent = s }
+
+    // Writes `sent` (in 64 KiB chunks) and reads the echo concurrently.
+    async function echo(conn, sent) {
+      const stream = await conn.openStream()
+      const writeDone = (async () => {
+        const w = stream.writable.getWriter()
+        for (let off = 0; off < sent.length; off += 65536) {
+          await w.write(sent.subarray(off, Math.min(off + 65536, sent.length)))
+        }
+        await w.close()
+      })()
+      const reader = stream.readable.getReader()
+      const got = new Uint8Array(sent.length)
+      let n = 0
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        if (n + value.length > sent.length) return false
+        got.set(value, n)
+        n += value.length
+      }
+      await writeDone
+      if (n !== sent.length) return false
+      for (let i = 0; i < n; i++) if (got[i] !== sent[i]) return false
+      return true
+    }
+
+    function pattern(size, seed) {
+      const b = new Uint8Array(size)
+      for (let i = 0; i < size; i++) b[i] = ((i + seed) * 2654435761) & 0xff
+      return b
+    }
+
+    window.runPqEcho = async function (addr) {
+      setStatus('dialing')
+      const t0 = performance.now()
+      const conn = await dial(addr)
+      const dialMs = performance.now() - t0
+      setStatus('connected')
+      const ok = await echo(conn, new TextEncoder().encode(`hello-pq-${Date.now()}`))
+      setStatus('done')
+      await conn.close()
+      return { ok, dialMs }
+    }
+
+    window.runPqLarge = async function (addr, size) {
+      const conn = await dial(addr)
+      const t0 = performance.now()
+      const ok = await echo(conn, pattern(size, 7))
+      const ms = performance.now() - t0
+      await conn.close()
+      return { ok, ms }
+    }
+
+    window.runPqConcurrent = async function (addr, n) {
+      const conn = await dial(addr)
+      const results = await Promise.all(Array.from({ length: n }, (_, i) => echo(conn, pattern(50_000 + i * 1000, i))))
+      // Then sequential open/close cycling on the same connection.
+      for (let i = 0; i < 10; i++) results.push(await echo(conn, pattern(100 + i, i)))
+      await conn.close()
+      return results.every(Boolean)
+    }
+
+    // Dialing a plain (v1) server must fail: no handshake stream arrives.
+    window.runPqAgainstPlain = async function (addr) {
+      try {
+        const conn = await dial(addr, { signal: AbortSignal.timeout(3000) })
+        await conn.close()
+        return 'connected'
+      } catch (e) {
+        return `failed: ${e.message}`
+      }
+    }
+  </script>
+</body>
+</html>

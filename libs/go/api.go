@@ -79,3 +79,24 @@ type Stream interface {
 	// non-nil otherwise (best-effort, transport-dependent).
 	Err() error
 }
+
+// Transport names the transport carrying a connection.
+type Transport int
+
+const (
+	TransportUnknown Transport = iota
+	TransportWebRTC
+	TransportQUIC
+)
+
+// ConnTransport reports which transport carries c. Layers built on the public
+// API (such as package pq) use it to bind their handshake to the transport.
+func ConnTransport(c Conn) Transport {
+	switch c.(type) {
+	case *webrtcConn:
+		return TransportWebRTC
+	case *quicConn:
+		return TransportQUIC
+	}
+	return TransportUnknown
+}

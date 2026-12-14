@@ -1,0 +1,21 @@
+{
+  "name": "@kpstreams/pq",
+  "version": "0.0.0-preview",
+  "private": true,
+  "description": "Post-quantum preview layer for KPS (X-Wing handshake + AES-256-GCM records) over the browser WebRTC client. Unstable wire format.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Andrew Morris",
+  "repository": { "type": "git", "url": "git+https://github.com/ethereum/kps.git", "directory": "libs/js/packages/pq" },
+  "sideEffects": false,
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "src"],
+  "dependencies": {
+    "@kpstreams/core": "^0.2.1",
+    "@kpstreams/webrtc-client": "^0.2.1",
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0"
+  },
+  "scripts": { "build": "rm -rf dist && tsc", "prepack": "npm run build" },
+  "devDependencies": { "typescript": "^5.6.0" }
+}

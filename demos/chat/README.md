@@ -1,5 +1,11 @@
 # KPS demo
 
+> **On the `pq` branch this is the post-quantum preview.** The server and the
+> browser client run the hybrid X-Wing layer from `libs/go/pq` and
+> `@kpstreams/pq` on every connection ([docs/pq-preview.md](../../docs/pq-preview.md)).
+> They don't interoperate with regular KPS peers, and `state.json` gains an
+> `xwingSeed` next to the TLS identity.
+
 ![Browser dials a KPS server over UDP directly — no signalling server, CA, or domain registrar required.](web/public/banner.avif)
 
 A port of [`webrtc-direct-demo`](https://github.com/voltrevo/webrtc-direct-demo)

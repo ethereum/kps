@@ -59,6 +59,10 @@ const (
 	CodeQueueFull        ErrorCode = 9
 	CodePermissionDenied ErrorCode = 10
 	CodeInternalError    ErrorCode = 11
+
+	// Post-quantum preview codes (package pq; not yet in SPEC §9.1).
+	CodePQHandshakeFailed ErrorCode = 12
+	CodePQTruncated       ErrorCode = 13
 )
 
 func encodeData(p []byte) []byte {

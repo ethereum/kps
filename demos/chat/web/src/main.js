@@ -1,6 +1,7 @@
 // kps demo: chat (with E2EE DMs) + eth-rpc explorer over kps streams.
 
-import { dial, parseAddress } from '@kpstreams/webrtc-client'
+// Post-quantum preview: every connection runs the pq handshake (@kpstreams/pq).
+import { dial, parseAddress } from '@kpstreams/pq'
 
 const CHAT_STREAM = 'chat'
 const RPC_STREAM = 'eth-rpc'
@@ -9,13 +10,15 @@ const RPC_TIMEOUT_MS = 20_000
 
 // If you run a public demo server, hardcode its address here. The same server
 // is reachable over IPv4 and IPv6 (one dual-stack socket, same certhash);
-// DEMO_ADDR (IPv4) is the default offered to first-time visitors.
-const DEMO_ADDR = '139.99.237.29:60949:uEiCkUUDgDV1i0X-h7AS3yMiv_aVZV2C0vige93oBFa2l6Q'
-const DEMO_ADDR_V6 = '[2402:1f00:8100:400::f96]:60949:uEiCkUUDgDV1i0X-h7AS3yMiv_aVZV2C0vige93oBFa2l6Q'
+// DEMO_ADDR (IPv4) is the default offered to first-time visitors. The preview
+// talks only to post-quantum (pq) servers, so these are the preview server's
+// addresses, not the main demo's. Empty until it is deployed.
+const DEMO_ADDR = ''
+const DEMO_ADDR_V6 = ''
 const DEMO_ADDRS = [
-  { addr: DEMO_ADDR, label: 'Demo server (IPv4)' },
-  { addr: DEMO_ADDR_V6, label: 'Demo server (IPv6)' },
-]
+  { addr: DEMO_ADDR, label: 'PQ preview server (IPv4)' },
+  { addr: DEMO_ADDR_V6, label: 'PQ preview server (IPv6)' },
+].filter(d => d.addr)
 const SAVED_ADDRS_KEY = 'kps-demo:saved-addresses'
 const PERSISTENT_IDENTITY_KEY = 'kps-demo:persistent-identity'
 const IDENTITY_KEY_STORAGE_KEY = 'kps-demo:identity-key'
@@ -1110,9 +1113,9 @@ async function checkReachable() {
   const started = Date.now()
   let probeConn = null
   try {
-    probeConn = await dial(value, { timeoutMs: 5000 })
+    probeConn = await dial(value, { signal: AbortSignal.timeout(5000) })
     const elapsed = Date.now() - started
-    setReachState('ok', `reachable · ${elapsed} ms (DTLS OK, certhash matched)`)
+    setReachState('ok', `reachable · ${elapsed} ms (certhash matched, PQ handshake OK)`)
   } catch (err) {
     const elapsed = Date.now() - started
     setReachState('err', `unreachable after ${elapsed} ms: ${err.message}`)
@@ -1134,7 +1137,7 @@ async function doConnect() {
     if (!identityKey) await initializeIdentity()
     await generateDmKeyPair()
 
-    conn = await dial(value, { timeoutMs: 15_000 })
+    conn = await dial(value, { signal: AbortSignal.timeout(15_000) })
     conn.closed.then(() => {
       setStatus('', 'disconnected')
       cleanup()

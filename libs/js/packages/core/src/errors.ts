@@ -15,6 +15,9 @@ export type KpsErrorCode =
   | 'queue-full'
   | 'permission-denied'
   | 'internal-error'
+  // Post-quantum preview layer (@kpstreams/pq); not yet in SPEC §9.1.
+  | 'pq-handshake-failed'
+  | 'pq-truncated'
 
 export interface KpsReason {
   code?: KpsErrorCode
