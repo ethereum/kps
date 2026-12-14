@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>html{background:#0c0a12;color:#ece9f6}</style>
-    <title>KPS — Key-Pinned Streams</title>
+    <title>KPS — Post-quantum preview</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <meta
       name="description"
@@ -42,12 +42,25 @@
       </div>
     </header>
 
+    <div class="pq-banner" role="note">
+      <strong>Post-quantum preview.</strong>
+      Every connection here also runs a hybrid <strong>X-Wing</strong> (X25519 + ML-KEM-768)
+      handshake inside WebRTC, pinned through the certificate, and every stream is
+      encrypted with AES-256-GCM under its keys. The wire format is unstable and doesn't
+      interoperate with regular KPS servers.
+      <span class="pq-banner-links">
+        <a href="https://github.com/ethereum/kps/blob/pq/docs/pq-preview.md" target="_blank" rel="noopener">How it works</a>
+        ·
+        <a href="https://ethereum.github.io/kps/">Main demo →</a>
+      </span>
+    </div>
+
     <div class="page">
       <div id="landing" class="view landing">
         <!-- Hero -->
         <section class="hero">
           <div class="hero-content">
-            <div class="eyebrow hero-eyebrow">KPS · Key-Pinned Streams</div>
+            <div class="eyebrow hero-eyebrow">KPS · Key-Pinned Streams · post-quantum preview</div>
             <h1>Connection freedom<br /><span class="gradient-text">in the browser</span>.</h1>
             <p class="lead">
               <strong>KPS (Key-Pinned Streams)</strong> opens secure, multiplexed byte

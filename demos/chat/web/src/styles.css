@@ -231,6 +231,18 @@ code {
 .ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ---- Layout / page ------------------------------------------------------ */
+/* Post-quantum preview notice, under the nav. */
+.pq-banner {
+  padding: 10px 20px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text, #ece9f6);
+  background: linear-gradient(120deg, rgba(109, 75, 216, 0.28), rgba(255, 121, 198, 0.18));
+  border-bottom: 1px solid var(--border);
+}
+.pq-banner-links { white-space: nowrap; margin-left: 6px; }
+
 .page { width: 100%; }
 .view { width: 100%; }
 

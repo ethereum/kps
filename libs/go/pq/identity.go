@@ -49,6 +49,16 @@ func identityFromSeed(seed []byte) (*Identity, error) {
 	return newIdentity(id, seed)
 }
 
+// NewIdentity pairs a kps identity with the X-Wing seed its certificate
+// commits to, for callers that persist the two themselves. It fails if the
+// certificate's CN is not the commitment to the seed's public key.
+func NewIdentity(id *kps.Identity, seed []byte) (*Identity, error) {
+	return newIdentity(id, seed)
+}
+
+// Seed returns the 32-byte X-Wing seed (the static private key).
+func (i *Identity) Seed() []byte { return append([]byte(nil), i.seed...) }
+
 func newIdentity(id *kps.Identity, seed []byte) (*Identity, error) {
 	if len(seed) != xwing.SeedSize {
 		return nil, fmt.Errorf("kps pq: X-Wing seed is %d bytes, want %d", len(seed), xwing.SeedSize)

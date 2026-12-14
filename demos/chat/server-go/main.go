@@ -33,6 +33,7 @@ import (
 	"time"
 
 	kps "github.com/ethereum/kps/libs/go"
+	"github.com/ethereum/kps/libs/go/pq"
 )
 
 const (
@@ -558,12 +559,13 @@ func rpcHandler(stream kps.Stream, r *bufio.Reader) {
 
 // ---- state ----
 
-// state is persisted as JSON: the TLS cert + key (combined PEM) and the
-// chosen UDP port live together so the printed address stays byte-stable
-// across restarts.
+// state is persisted as JSON: the TLS cert + key (combined PEM), the X-Wing
+// seed the cert commits to (post-quantum preview), and the chosen UDP port
+// live together so the printed address stays byte-stable across restarts.
 type state struct {
-	Port int    `json:"port"`
-	TLS  string `json:"tls"` // combined PEM (PRIVATE KEY + CERTIFICATE)
+	Port      int    `json:"port"`
+	TLS       string `json:"tls"`       // combined PEM (PRIVATE KEY + CERTIFICATE)
+	XWingSeed string `json:"xwingSeed"` // base64 of the 32-byte X-Wing seed
 }
 
 func loadState(path string) (*state, error) {
@@ -605,14 +607,23 @@ func main() {
 		log.Fatalf("load state: %v", err)
 	}
 
-	var identity *kps.Identity
+	// Post-quantum preview: the certificate's CN commits to an X-Wing key, and
+	// every connection runs the pq handshake (package pq).
+	var identity *pq.Identity
 	if saved != nil && saved.TLS != "" {
-		identity, err = kps.IdentityFromPEM(saved.TLS)
+		tlsID, err := kps.IdentityFromPEM(saved.TLS)
 		if err != nil {
 			log.Fatalf("load identity from %s: %v", *stateFlag, err)
 		}
+		seed, err := base64.StdEncoding.DecodeString(saved.XWingSeed)
+		if err != nil || saved.XWingSeed == "" {
+			log.Fatalf("%s has no usable xwingSeed (a pre-PQ state file? use a fresh one)", *stateFlag)
+		}
+		if identity, err = pq.NewIdentity(tlsID, seed); err != nil {
+			log.Fatalf("load identity from %s: %v", *stateFlag, err)
+		}
 	} else {
-		identity, err = kps.GenerateIdentity()
+		identity, err = pq.GenerateIdentity()
 		if err != nil {
 			log.Fatalf("generate identity: %v", err)
 		}
@@ -632,7 +643,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
-	listener, err := kps.Listen(ctx, listenAddr, kps.Options{Identity: identity})
+	listener, err := pq.Listen(ctx, listenAddr, pq.Options{Identity: identity})
 	if err != nil {
 		log.Fatalf("listen: %v", err)
 	}
@@ -646,11 +657,12 @@ func main() {
 			next = *saved
 		}
 		if freshCert {
-			pemStr, err := identity.PEM()
+			pemStr, err := identity.KPS.PEM()
 			if err != nil {
 				log.Fatalf("serialize identity: %v", err)
 			}
 			next.TLS = pemStr
+			next.XWingSeed = base64.StdEncoding.EncodeToString(identity.Seed())
 		}
 		if freshPort {
 			next.Port = listener.Port()
@@ -675,7 +687,7 @@ func main() {
 	}()
 
 	addr := listener.Address(*ipFlag)
-	fmt.Printf("listening; dial from the browser:\n  %s\n", addr)
+	fmt.Printf("listening (post-quantum preview); dial from the browser:\n  %s\n", addr)
 
 	<-ctx.Done()
 }

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@kpstreams/webrtc-client": "file:../../../libs/js/packages/webrtc-client",
-    "@kpstreams/core": "file:../../../libs/js/packages/core"
+    "@kpstreams/core": "file:../../../libs/js/packages/core",
+    "@kpstreams/pq": "file:../../../libs/js/packages/pq"
   }
 }
