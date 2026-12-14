@@ -14,8 +14,11 @@ const clientDir = join(repoRoot, 'libs/js')
 // page/index.html). @kpstreams/core is dependency-free; webrtc-client imports it.
 const coreDist = join(clientDir, 'packages/core/dist')
 const webrtcClientDist = join(clientDir, 'packages/webrtc-client/dist')
+const pqDist = join(clientDir, 'packages/pq/dist')
+const nobleDir = join(clientDir, 'node_modules/@noble')
 const serverDir = join(repoRoot, 'libs/go')
 const serverBin = join(serverDir, 'server')
+const pqServerBin = join(serverDir, 'pq-server')
 const rustDir = join(repoRoot, 'libs/rust')
 const rustServerBin = join(rustDir, 'target/debug/kps-server')
 const jsServerScript = join(here, 'kps-js-server.mjs')
@@ -51,6 +54,8 @@ async function buildClient() {
 async function buildServer() {
   console.log('[setup] go build ./cmd/server...')
   await run('go', ['build', '-o', 'server', './cmd/server'], { cwd: serverDir })
+  console.log('[setup] go build ./cmd/pq-server...')
+  await run('go', ['build', '-o', 'pq-server', './cmd/pq-server'], { cwd: serverDir })
 }
 
 async function buildRustServer() {
@@ -64,6 +69,10 @@ async function buildRustServer() {
 const STATIC_ROUTES = [
   ['/kps/core/', coreDist],
   ['/kps/webrtc-client/', webrtcClientDist],
+  ['/kps/pq/', pqDist],
+  ['/noble/post-quantum/', join(nobleDir, 'post-quantum')],
+  ['/noble/hashes/', join(nobleDir, 'hashes')],
+  ['/noble/curves/', join(nobleDir, 'curves')],
 ]
 
 function startStaticServer() {
@@ -155,14 +164,19 @@ export default async function globalSetup() {
     ['-listen', '127.0.0.1:0', '-key', join(stateDir, 'kps-rust.key'), '-ip', '127.0.0.1'],
     { cwd: rustDir })
 
+  const pqGo = await startAddressServer('go-pq-server', pqServerBin,
+    ['-listen', '127.0.0.1:0', '-key', join(stateDir, 'kps-pq.key'), '-ip', '127.0.0.1'],
+    { cwd: serverDir })
+
   const httpServer = await startStaticServer()
   const port = httpServer.address().port
   const baseUrl = `http://127.0.0.1:${port}`
   await writeFile(stateFilePath, JSON.stringify(
-    { goAddress: go.address, jsAddress: js.address, rustAddress: rust.address, baseUrl }, null, 2))
+    { goAddress: go.address, jsAddress: js.address, rustAddress: rust.address, pqGoAddress: pqGo.address, baseUrl }, null, 2))
   console.log(`[setup] go server:   ${go.address}`)
   console.log(`[setup] js server:   ${js.address}`)
   console.log(`[setup] rust server: ${rust.address}`)
+  console.log(`[setup] go pq server: ${pqGo.address}`)
   console.log(`[setup] static site: ${baseUrl}`)
 
   return async () => {
@@ -170,6 +184,7 @@ export default async function globalSetup() {
     await stopChild(go.child)
     await stopChild(js.child)
     await stopChild(rust.child)
+    await stopChild(pqGo.child)
     try { await rm(stateDir, { recursive: true, force: true }) } catch {}
     try { await rm(stateFilePath, { force: true }) } catch {}
   }

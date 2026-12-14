@@ -6,6 +6,7 @@
 # go
 libs/go/server
 libs/go/dial
+libs/go/pq-server
 *.key
 
 # rust
